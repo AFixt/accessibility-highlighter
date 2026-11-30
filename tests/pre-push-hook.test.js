@@ -48,9 +48,34 @@ touch "$WORK/tail-ran"
 const childEnv = extra => {
   const env = {};
   for (const [key, value] of Object.entries(process.env)) {
-    if (!key.startsWith('GIT_')) env[key] = value;
+    if (!key.startsWith('GIT_') && key !== 'FLEET_SECURITY_HOME') env[key] = value;
   }
   return { ...env, ...extra };
+};
+
+/**
+ * REV-1403: the block also looks up the passwd home (dscl on macOS, getent
+ * elsewhere), so a redirected HOME cannot hide an installed gate. Every test
+ * here runs with a stand-in HOME, which is itself a redirected HOME, so the
+ * lookup is stubbed too: it answers FAKE_REAL_HOME, or nothing when unset.
+ */
+const STUB_DSCL = `#!/bin/sh
+[ -z "\${FAKE_REAL_HOME:-}" ] || printf 'NFSHomeDirectory: %s\\n' "$FAKE_REAL_HOME"
+`;
+const STUB_GETENT = `#!/bin/sh
+[ -z "\${FAKE_REAL_HOME:-}" ] || printf 'u:x:1:1::%s:/bin/sh\\n' "$FAKE_REAL_HOME"
+`;
+
+/**
+ * Install the dscl and getent stand-ins in a test's bin directory.
+ *
+ * @param {string} bin - the directory first on the hook's PATH
+ */
+const installPasswdStubs = bin => {
+  fs.writeFileSync(path.join(bin, 'dscl'), STUB_DSCL);
+  fs.writeFileSync(path.join(bin, 'getent'), STUB_GETENT);
+  fs.chmodSync(path.join(bin, 'dscl'), 0o755);
+  fs.chmodSync(path.join(bin, 'getent'), 0o755);
 };
 
 describe('.husky/pre-push secret gate block', () => {
@@ -73,6 +98,7 @@ describe('.husky/pre-push secret gate block', () => {
         HOME: path.join(work, 'home'),
         PATH: `${path.join(work, 'bin')}${path.delimiter}${process.env.PATH}`,
         WORK: work,
+        FAKE_REAL_HOME: path.join(work, 'home'),
         ...extra
       }),
       encoding: 'utf8'
@@ -93,6 +119,7 @@ describe('.husky/pre-push secret gate block', () => {
     work = fs.mkdtempSync(path.join(os.tmpdir(), 'pre-push-hook-'));
     fs.mkdirSync(path.join(work, 'home'));
     fs.mkdirSync(path.join(work, 'bin'));
+    installPasswdStubs(path.join(work, 'bin'));
     fs.writeFileSync(path.join(work, 'bin', 'npm'), STUB_NPM);
     fs.chmodSync(path.join(work, 'bin', 'npm'), 0o755);
   });
@@ -149,14 +176,71 @@ describe('.husky/pre-push secret gate block', () => {
     expect(readWork('tail-stdin')).toBe('');
   });
 
-  it('skips silently and runs the rest of the hook when the gate is not installed', () => {
+  it('warns once on stderr and runs the rest of the hook when the gate is not installed', () => {
     // .husky/pre-push is tracked; a missing toolkit must not block every push.
     const refs = 'refs/heads/a 1111 refs/heads/a 0000\n';
 
     const res = runHook(refs);
 
     expect(res.status).toBe(0);
-    expect(res.stderr).toBe('');
+    expect(res.stderr).toMatch(/^ {2}warn: fleet-security is not installed[^\n]*\n$/);
+    expect(readWork('tail-stdin')).toBe(refs);
+  });
+
+  it('blocks the push when HOME is redirected away from an installed gate (REV-1403)', () => {
+    // The gate is at the passwd home, not at $HOME: a broken lookup, not an absent install.
+    const real = path.join(work, 'real');
+    fs.mkdirSync(path.join(real, '.fleet-security', 'bin'), { recursive: true });
+    fs.writeFileSync(path.join(real, '.fleet-security', 'bin', 'pre-push-secrets'), STUB_GATE);
+    fs.chmodSync(path.join(real, '.fleet-security', 'bin', 'pre-push-secrets'), 0o755);
+
+    const res = runHook('refs/heads/a 1111 refs/heads/a 0000\n', { FAKE_REAL_HOME: real });
+
+    expect(res.status).toBe(1);
+    expect(res.stderr).toMatch(/FLEET_SECURITY_HOME/);
+    expect(ran('gate-stdin')).toBe(false);
+    expect(ran('tail-ran')).toBe(false);
+  });
+
+  it('runs the gate named by FLEET_SECURITY_HOME when HOME is redirected (REV-1403)', () => {
+    const fsh = path.join(work, 'fsh');
+    fs.mkdirSync(path.join(fsh, 'bin'), { recursive: true });
+    fs.writeFileSync(path.join(fsh, 'bin', 'pre-push-secrets'), STUB_GATE);
+    fs.chmodSync(path.join(fsh, 'bin', 'pre-push-secrets'), 0o755);
+    const refs = 'refs/heads/a 1111 refs/heads/a 0000\n';
+
+    const res = runHook(refs, {
+      FLEET_SECURITY_HOME: fsh,
+      FAKE_REAL_HOME: path.join(work, 'real')
+    });
+
+    expect(res.status).toBe(0);
+    expect(readWork('gate-stdin')).toBe(refs);
+    expect(readWork('tail-stdin')).toBe(refs);
+  });
+
+  it('blocks the push when FLEET_SECURITY_HOME is set but holds no gate (REV-1403)', () => {
+    // Set, it names the installation: a missing gate there is a broken setup, not an absent one.
+    const fsh = path.join(work, 'fsh');
+    fs.mkdirSync(fsh);
+
+    const res = runHook('refs/heads/a 1111 refs/heads/a 0000\n', { FLEET_SECURITY_HOME: fsh });
+
+    expect(res.status).toBe(1);
+    expect(res.stderr).toMatch(/error: no pre-push secret gate/);
+    expect(ran('tail-ran')).toBe(false);
+  });
+
+  it('treats a dangling symlink at the gate path as broken, not absent', () => {
+    // `-e` follows the link and reports it missing, so only `-L` tells the two apart.
+    fs.mkdirSync(path.dirname(gatePath()), { recursive: true });
+    fs.symlinkSync(path.join(work, 'nowhere'), gatePath());
+    const refs = 'refs/heads/a 1111 refs/heads/a 0000\n';
+
+    const res = runHook(refs);
+
+    expect(res.status).toBe(0);
+    expect(res.stderr).toMatch(/present but not executable[\s\S]*SKIPPED/);
     expect(readWork('tail-stdin')).toBe(refs);
   });
 
