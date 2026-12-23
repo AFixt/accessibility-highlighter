@@ -38,12 +38,13 @@ Remove the paths rather than accept the findings:
 The remaining advisories have fixed releases that the parents' ranges exclude,
 so they are handled with `overrides` in `package.json`:
 
-| Override                                          | Advisory            | Why the parent can't take the fix itself                               |
-| ------------------------------------------------- | ------------------- | ---------------------------------------------------------------------- |
-| `@istanbuljs/load-nyc-config` → `js-yaml` `4.3.2` | GHSA-hp3w-g68c-fv3c | Declares `js-yaml ^3`; js-yaml 4 uses `argparse@2` (no sprintf-js)     |
-| `markdownlint-cli` → `js-yaml` `5.4.1`            | GHSA-r3ph-w7gj-g6xm | markdownlint-cli 0.49.1 pins `js-yaml ~5.2.1`                          |
-| `micromark-extension-math` → `katex` `^0.18.2`    | GHSA-238p-pmpm-9mq7 | Declares `katex ^0.16.0`                                               |
-| `smol-toml` `1.9.0` (top level)                   | GHSA-r4xh-jqrq-34v2 | markdownlint-cli pins `~1.7.0`; knip's `^1.8.0` lockfile copy is 1.8.0 |
+| Override                                          | Advisory            | Why the parent can't take the fix itself                                                                         |
+| ------------------------------------------------- | ------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `@istanbuljs/load-nyc-config` → `js-yaml` `4.3.2` | GHSA-hp3w-g68c-fv3c | Declares `js-yaml ^3`; js-yaml 4 uses `argparse@2` (no sprintf-js)                                               |
+| `markdownlint-cli` → `js-yaml` `5.4.1`            | GHSA-r3ph-w7gj-g6xm | markdownlint-cli 0.49.1 pins `js-yaml ~5.2.1`                                                                    |
+| `micromark-extension-math` → `katex` `^0.18.2`    | GHSA-238p-pmpm-9mq7 | Declares `katex ^0.16.0`                                                                                         |
+| `smol-toml` `1.9.0` (top level)                   | GHSA-r4xh-jqrq-34v2 | markdownlint-cli pins `~1.7.0`; knip's `^1.8.0` lockfile copy is 1.8.0                                           |
+| `parse5` `^8.1.1` (top level, added for #159)     | GHSA-wp8c-jm64-5g84 | jsdom 26 and `@types/jsdom` 21 declare `parse5 ^7`; 8.x is ESM-only, so jsdom needs `require(esm)` (Node 22.12+) |
 
 The `@istanbuljs/load-nyc-config` override crosses a major version.
 That package only calls `require('js-yaml').load(...)`, and the same call works
