@@ -56,8 +56,9 @@ path does not run during the test suite.
 
 The `glob` and `minimatch` overrides cross major versions too. jest and
 test-exclude only call `glob()`, `glob.sync()` and `minimatch()`, which the new
-majors keep. They are listed per parent because npm 10, which CI uses, did not
-apply them when nested under `jest` or keyed by version range.
+majors keep. They are listed per parent because npm 10, which CI uses, left
+some old copies in place when they were nested under `jest` or keyed by version
+range.
 
 ## Consequences
 
