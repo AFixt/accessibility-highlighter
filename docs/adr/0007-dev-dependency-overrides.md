@@ -63,8 +63,9 @@ path does not run during the test suite.
   not comparable.
 - **Every override is temporary.** Remove each one when its parent ships a
   range that admits the fix: a markdownlint-cli release past `js-yaml ~5.2`
-  and `smol-toml ~1.7`, a micromark-extension-math that allows katex 0.18, and
-  an `@istanbuljs/load-nyc-config` on js-yaml 4. An exact override also
+  and `smol-toml ~1.7`, a micromark-extension-math that allows katex 0.18, an
+  `@istanbuljs/load-nyc-config` on js-yaml 4, and a `jest-environment-jsdom`
+  whose jsdom and `@types/jsdom` both allow parse5 8.1.1. An exact override also
   **holds a package back**: when a parent later wants a newer version, npm
   still installs the pinned one. So when you bump any of those parents,
   check whether its override is still needed, and drop it if not.
