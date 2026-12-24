@@ -113,6 +113,15 @@
     "@istanbuljs/load-nyc-config": {
       "js-yaml": "4.3.2"
     },
+    "@jest/reporters": {
+      "glob": "^14.0.9"
+    },
+    "jest-config": {
+      "glob": "^14.0.9"
+    },
+    "jest-runtime": {
+      "glob": "^14.0.9"
+    },
     "markdownlint-cli": {
       "js-yaml": "5.4.1"
     },
@@ -121,6 +130,10 @@
     },
     "parse5": "^8.1.1",
     "smol-toml": "1.9.0",
+    "test-exclude": {
+      "glob": "^14.0.9",
+      "minimatch": "^11.0.13"
+    },
     "typescript": "6.0.3"
   }
 }
