@@ -2,6 +2,41 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+### [1.0.8](https://github.com/AFixt/accessibility-highlighter/compare/v1.0.7...v1.0.8) (2026-12-25)
+
+### Bug Fixes
+
+- write logs entries in the shape every reader expects ([#132](https://github.com/AFixt/accessibility-highlighter/issues/132)) ([a5d5a40](https://github.com/AFixt/accessibility-highlighter/commit/a5d5a40c37ba384ecc68a0ea3f0e10c0b4a1e648))
+- **ci:** fail the pin check when nothing resolved ([#106](https://github.com/AFixt/accessibility-highlighter/issues/106)) ([9e33cb6](https://github.com/AFixt/accessibility-highlighter/commit/9e33cb64e23fd2a6b0b7b4ae9e4584f76470c50e))
+- **ci:** gate licences over the full tree, not just an empty production one ([8ea15b3](https://github.com/AFixt/accessibility-highlighter/commit/8ea15b3713dfb72b0fc411b74aa1c11762581a71))
+- **ci:** make the five non-gating checks able to fail ([0870018](https://github.com/AFixt/accessibility-highlighter/commit/0870018f7f6273e29573b83a8359ce7208fa4fc3))
+- **cpd:** apply the jscpd 5.x maxlines boundary in the exclusions reporter ([#155](https://github.com/AFixt/accessibility-highlighter/issues/155)) ([6a2d9ff](https://github.com/AFixt/accessibility-highlighter/commit/6a2d9ffe1a12e39f2ab796aa68eec9474258c090))
+- **deps:** clear dev dependency advisories and repair the lockfile for npm 10 ([#161](https://github.com/AFixt/accessibility-highlighter/issues/161)) ([ad9d1a5](https://github.com/AFixt/accessibility-highlighter/commit/ad9d1a547c5c1f7697fd0e98baf34cfd5bd5a954))
+- **deps:** clear the dev-dependency audit findings ([#151](https://github.com/AFixt/accessibility-highlighter/issues/151)) ([91ad4e3](https://github.com/AFixt/accessibility-highlighter/commit/91ad4e3892b68432315e71bd8c18d400657b73c3))
+- **deps:** refresh the stale js-yaml and smol-toml pins ([#120](https://github.com/AFixt/accessibility-highlighter/issues/120)) ([5a836df](https://github.com/AFixt/accessibility-highlighter/commit/5a836df082708598fb06ad655a8170f85eeba12b))
+- **release:** run the correct conventionalcommits preset for changelog references ([#153](https://github.com/AFixt/accessibility-highlighter/issues/153)) ([09be0a5](https://github.com/AFixt/accessibility-highlighter/commit/09be0a5925c2b2bc873198a280d4191aa32d2cc2))
+- **release:** stop interpolating the dispatch input into the shell ([5839213](https://github.com/AFixt/accessibility-highlighter/commit/5839213cbe6db6cd81e288c8019f42d3ec78931d))
+- **scripts:** fail the pin check when one lookup fails, not only when all do ([#109](https://github.com/AFixt/accessibility-highlighter/issues/109)) ([99c5821](https://github.com/AFixt/accessibility-highlighter/commit/99c5821767ce67ba3ee0ca97367904839aae4fa2))
+- **scripts:** stop forwarding the github token across a redirect origin ([4422c37](https://github.com/AFixt/accessibility-highlighter/commit/4422c37b067f30c9aa5a60b3c6c3e1292650f0e0))
+- **scripts:** stop the pin check loading tls when it does not need it ([5f86c7b](https://github.com/AFixt/accessibility-highlighter/commit/5f86c7b99974e1396f6bcef7053767908b313ead))
+- **security:** escape everything the html report interpolates ([#131](https://github.com/AFixt/accessibility-highlighter/issues/131)) ([7adde34](https://github.com/AFixt/accessibility-highlighter/commit/7adde34c62eff9c479839cf0440491fbde0ed052))
+- **security:** escape the last two interpolations so the rule has no exceptions ([2dfd6cc](https://github.com/AFixt/accessibility-highlighter/commit/2dfd6cc52e8d7bed1bc00deae379da0af8ef7f29))
+- **security:** pass the refs and the remote through the pre-push secret gate ([6277cb1](https://github.com/AFixt/accessibility-highlighter/commit/6277cb1f7e474b7a322650762959ee5ecc523792))
+- **security:** run a digest-pinned dependency-check and never pass on exit 14 ([#149](https://github.com/AFixt/accessibility-highlighter/issues/149)) ([82581cd](https://github.com/AFixt/accessibility-highlighter/commit/82581cd836cb0a8f6854a52aa6246be79cf3b2ec))
+- **tests:** stop the scan racing a wall clock ([#142](https://github.com/AFixt/accessibility-highlighter/issues/142)) ([8a330c7](https://github.com/AFixt/accessibility-highlighter/commit/8a330c78c5f1c9bcea740aea4351630f31ff5fe0))
+
+### Code Refactoring
+
+- delete src/modules, a test-only layer with no production consumer ([#121](https://github.com/AFixt/accessibility-highlighter/issues/121)) ([4971d08](https://github.com/AFixt/accessibility-highlighter/commit/4971d0854b941825898811974e34d8fb00577215))
+
+### Documentation
+
+- sync the readme coverage table with the raised content script floor ([02e44ce](https://github.com/AFixt/accessibility-highlighter/commit/02e44ceede4509aff53c44203dfab412387bfd7c))
+- **adr:** point 0002 and 0004 forward to the decision that supersedes them ([f082abf](https://github.com/AFixt/accessibility-highlighter/commit/f082abf7a243512b6ed18954cc2c6f42cf0bb823))
+- **adr:** record why each dependency override exists and when to drop it ([136d694](https://github.com/AFixt/accessibility-highlighter/commit/136d694d696d12049da775274a179acb4ef993d8))
+- **release:** repoint the tag-filter comment, and name the rejected version ([0efb3c1](https://github.com/AFixt/accessibility-highlighter/commit/0efb3c166fbaef637262e2144b311167f0e0d7ee))
+- **scripts:** name a command that exists for running the pin check ([93ac6e5](https://github.com/AFixt/accessibility-highlighter/commit/93ac6e507b6ad62ef4c3ffedcebb87c3ab81c9f3))
+
 ### [1.0.7](https://github.com/AFixt/accessibility-highlighter/compare/v1.0.6...v1.0.7) (2026-08-20)
 
 ### Bug Fixes
