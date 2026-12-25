@@ -11,6 +11,64 @@ module.exports = {
   collectCoverage: true,
   coverageDirectory: 'coverage',
   coverageReporters: ['text', 'lcov'],
+  // A ratchet, not a target. Each number sits just under what that file
+  // actually covers today, so coverage cannot silently fall; raising them is
+  // how an improvement gets locked in. Coverage was collected and reported
+  // here for a long time without ever being enforced (#122), which made it
+  // the one quality signal in this repository that could rot unnoticed while
+  // lint, duplication, licences and action pins were all gated.
+  //
+  // Every source file is listed individually, and that is load-bearing rather
+  // than verbose. Jest removes a path with its own threshold from the pool
+  // that `global` is measured over, so naming only the well-covered files
+  // would leave `global` measuring the poorly-covered remainder — with just
+  // elementChecks.js broken out, global fell from 20.22% to 12.9% and the run
+  // failed. Measured, not assumed. With every file named, `global` applies to
+  // whatever is added next, which is the floor a new file has to clear.
+  //
+  // The spread is the reason a single global number would not do: 63% for
+  // elementChecks.js against 3% for uiPanels.js. One average lets the good
+  // file fall a long way before anything notices.
+  coverageThreshold: {
+    // The floor for any source file added from here on.
+    global: { statements: 20, branches: 27, functions: 15, lines: 20 },
+    './src/background.js': { statements: 98, branches: 98, functions: 92, lines: 98 },
+    './src/contentScript.js': { statements: 47, branches: 40, functions: 50, lines: 48 },
+    './src/elementChecks.js': { statements: 71, branches: 72, functions: 84, lines: 71 },
+    // These two were lowered in #141 because the measurement under them was
+    // not reproducible, and restored here now that it is (#142). The cause was
+    // not test ordering, which was the original guess: processNextChunk yields
+    // mid-chunk when `performance.now() - chunkStartTime` exceeds CHUNK_DELAY,
+    // so whether that branch ran came down to how loaded the machine was.
+    // Five runs in twenty crossed it. The clock is controlled in the suites
+    // that scan, so nothing here depends on timing any more — 20 consecutive
+    // runs give an identical figure.
+    //
+    // background.js went 31 -> 95 in #141: the service worker's toggle, its
+    // six error branches and its three listeners had no tests, and the
+    // listeners are only reachable by capturing what addListener was handed.
+    //
+    // uiPanels.js jumped again in #139, 16 -> 87, when the panels themselves
+    // got tests: the filter, summary and configuration panels and the progress
+    // indicator were the largest untested surface left, and they only became
+    // testable once the createElement stub was gone.
+    //
+    // The jump before that is #137: tests/highlighter.test.js stopped
+    // asserting against mocks of the extension's own functions and started
+    // running the real scan, which reaches a great deal of code nothing had
+    // executed before. contentScript.js went 25 -> 46, elementChecks.js
+    // 63 -> 71, uiPanels.js 6 -> 16.
+    //
+    // Both of these carried `functions: 0` when the ratchet was first set —
+    // a floor that could never fail, on the two largest coverage gaps in the
+    // project (#128). tests/report-generators.test.js took reportGenerators.js
+    // from 0% to 65% of functions, and tests/report-escaping.test.js (#131)
+    // carried it to 70%, which is what makes a real floor possible here. uiPanels.js came off zero incidentally, because the report
+    // generators call its categorizeIssue and analyzeLogs; 1% is a weak floor
+    // but it is a floor, and it is honest about the level.
+    './src/reportGenerators.js': { statements: 48, branches: 71, functions: 70, lines: 48 },
+    './src/uiPanels.js': { statements: 87, branches: 78, functions: 70, lines: 88 }
+  },
   collectCoverageFrom: [
     'src/**/*.js',
     '!src/contentScript-original.js',

@@ -18,43 +18,11 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
-      - name: Validate workflow syntax
-        run: |
-          echo "Validating GitHub Actions workflow files..."
-          errors=0
-
-          for f in .github/workflows/*.yml .github/workflows/*.yaml; do
-            [ -f "$f" ] || continue
-            echo "Checking $f..."
-
-            # Basic YAML syntax check
-            if ! python3 -c "import yaml; yaml.safe_load(open('$f'))" 2>/dev/null; then
-              echo "ERROR: Invalid YAML in $f"
-              errors=$((errors + 1))
-            fi
-
-            # Check for required 'on' and 'jobs' keys
-            if ! grep -q '^on:' "$f" && ! grep -q "^'on':" "$f" && ! grep -q '^"on":' "$f"; then
-              echo "WARNING: Missing 'on' trigger in $f"
-            fi
-
-            if ! grep -q '^jobs:' "$f"; then
-              echo "WARNING: Missing 'jobs' section in $f"
-            fi
-          done
-
-          if [ $errors -gt 0 ]; then
-            echo "Found $errors workflow file(s) with errors"
-            exit 1
-          fi
-
-          echo "All workflow files are valid"
-
-      # The checks above only cover YAML syntax and the presence of top-level
-      # keys, so they cannot catch a misspelled action input — which is how
-      # `file:` instead of `files:` silently disabled the Codecov upload for
-      # months (#71). actionlint validates action inputs, expression syntax,
-      # and (via its bundled shellcheck) the inline `run:` scripts.
+      # actionlint, not just a YAML parse: a YAML check cannot catch a
+      # misspelled action input — which is how `file:` instead of `files:`
+      # silently disabled the Codecov upload for months (#71). actionlint
+      # validates action inputs, expression syntax, and (via shellcheck) the
+      # inline `run:` scripts.
       #
       # Pinned rather than tracking latest: this gates the build, so the
       # version is the one whose output was verified against these workflows.
@@ -107,45 +75,7 @@ jobs:
             echo "Installed to $bindir; add it to PATH to run actionlint."
           fi
 
-      - name: Run actionlint
-        run: actionlint -color
-
-  ci-check:
-    name: CI Readiness Check
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-
-      - name: Detect project type
-        id: detect
-        run: |
-          if [ -f "package.json" ]; then
-            echo "type=node" >> "$GITHUB_OUTPUT"
-          elif [ -f "requirements.txt" ] || [ -f "pyproject.toml" ]; then
-            echo "type=python" >> "$GITHUB_OUTPUT"
-          else
-            echo "type=other" >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Setup Node.js
-        if: steps.detect.outputs.type == 'node'
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        with:
-          node-version: 'lts/*'
-          cache: 'npm'
-
-      - name: Install dependencies
-        if: steps.detect.outputs.type == 'node'
-        run: npm ci --ignore-scripts
-        continue-on-error: true
-
-      - name: Run lint check
-        if: steps.detect.outputs.type == 'node'
-        run: npm run lint --if-present
-        continue-on-error: true
-
-      - name: Run tests
-        if: steps.detect.outputs.type == 'node'
-        run: npm test --if-present
-        continue-on-error: true
+      # The check itself lives in scripts/lint-workflows.sh so it runs the same
+      # way locally (`npm run lint:workflows`); see issue #156.
+      - name: Lint workflows
+        run: bash scripts/lint-workflows.sh

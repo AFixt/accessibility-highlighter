@@ -239,10 +239,18 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
           cat audit.txt
 
-      - name: Run security scan with njsscan
-        uses: ajinabraham/njsscan-action@231750a435d85095d33be7d192d52ec650625146 # v9
-        with:
-          args: '--sarif --output results.sarif src/ || true'
+      # SAST gate. scripts/sast.sh runs Semgrep's p/nodejsscan ruleset (built
+      # from njsscan's rules) over src/, gating on ERROR-severity rules only, as
+      # the njsscan action did. It replaced that action so the same check runs
+      # locally as `npm run security:sast` (issue #156). The Semgrep engine is
+      # pinned, so bumping it is a deliberate change. The p/nodejsscan rules are
+      # not: they are fetched from the Semgrep registry on every run, so a
+      # registry update can change what this gate reports with no repo change.
+      - name: Install Semgrep
+        run: pipx install semgrep==1.182.1
+
+      - name: Run security scan with Semgrep (p/nodejsscan)
+        run: npm run security:sast -- --sarif --output results.sarif
 
       - name: Upload security scan results
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
@@ -281,13 +289,13 @@ jobs:
           if [ "${{ matrix.browser }}" = "chromium" ]; then
             npx playwright install chromium
           elif [ "${{ matrix.browser }}" = "chrome-beta" ]; then
-            wget -q -O - https://dl.google.com/linux/linux_signing_key.pub | sudo apt-key add -
-            echo "deb [arch=amd64] http://dl.google.com/linux/chrome/deb/ stable main" | sudo tee /etc/apt/sources.list.d/google-chrome.list
+            wget -q -O - https://dl.google.com/linux/linux_signing_key.pub | sudo tee /usr/share/keyrings/google-chrome.asc > /dev/null
+            echo "deb [arch=amd64 signed-by=/usr/share/keyrings/google-chrome.asc] http://dl.google.com/linux/chrome/deb/ stable main" | sudo tee /etc/apt/sources.list.d/google-chrome.list
             sudo apt-get update
             sudo apt-get install -y google-chrome-beta
           elif [ "${{ matrix.browser }}" = "chrome-dev" ]; then
-            wget -q -O - https://dl.google.com/linux/linux_signing_key.pub | sudo apt-key add -
-            echo "deb [arch=amd64] http://dl.google.com/linux/chrome/deb/ stable main" | sudo tee /etc/apt/sources.list.d/google-chrome.list
+            wget -q -O - https://dl.google.com/linux/linux_signing_key.pub | sudo tee /usr/share/keyrings/google-chrome.asc > /dev/null
+            echo "deb [arch=amd64 signed-by=/usr/share/keyrings/google-chrome.asc] http://dl.google.com/linux/chrome/deb/ stable main" | sudo tee /etc/apt/sources.list.d/google-chrome.list
             sudo apt-get update
             sudo apt-get install -y google-chrome-unstable
           fi

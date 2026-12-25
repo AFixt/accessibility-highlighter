@@ -1,0 +1,34 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+
+  // Entry points, and why each one is here.
+  //
+  // JSONC rather than JSON so these can be comments. Knip parses both; a rule
+  // with no stated reason is the thing that rots, because the next person
+  // cannot tell a deliberate exemption from a silenced finding.
+  "entry": [
+    // The extension's real entry points, straight out of manifest.json:
+    // `content_scripts.js`. Nothing imports these — Chrome loads them — so
+    // without naming them here the whole extension reads as unused code.
+    // background.js is the service worker and Knip already finds it.
+    "src/contentScript.js",
+    "src/elementChecks.js",
+    "src/uiPanels.js",
+    "src/reportGenerators.js",
+
+    // CLI scripts, run by npm scripts and by the workflows. Knip's plugins
+    // catch the ones named in package.json; the pin checker is invoked as
+    // `node scripts/check-action-pins.js` from security.yml, which they cannot
+    // see, and it would drag action-pins.js down with it.
+    "scripts/*.js",
+
+    // Jest's testMatch. The plugin infers this, but stating it keeps the
+    // fixtures and the .bak/.bak2 files out of the entry set.
+    "tests/**/*.test.js"
+  ],
+
+  // Everything Knip should consider part of the project. Narrower than the
+  // default so the build output, coverage reports and scratchpads are not
+  // walked at all, rather than walked and then ignored.
+  "project": ["src/**/*.js", "scripts/*.js", "tests/**/*.js", "*.js"]
+}
