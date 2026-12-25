@@ -50,6 +50,18 @@ function summaryFixture() {
   };
 }
 
+/**
+ * Split one CSV row into its fields, the way a spreadsheet does (RFC 4180).
+ *
+ * @param {string} row One line of CSV.
+ * @returns {string[]} The field values.
+ */
+function parseCsvRow(row) {
+  return Array.from(row.matchAll(/(?:^|,)(?:"((?:[^"]|"")*)"|([^,"]*))/g), match =>
+    match[1] === undefined ? match[2] : match[1].replace(/""/g, '"')
+  );
+}
+
 let savedLogs;
 
 beforeEach(() => {
@@ -115,9 +127,9 @@ describe('generateCSVReport', () => {
     const rows = global.generateCSVReport().split('\n');
 
     expect(rows).toHaveLength(3); // header + 2
-    expect(rows[1]).toContain('1,error');
+    expect(rows[1]).toContain('1,"error"');
     expect(rows[1]).toContain('img');
-    expect(rows[2]).toContain('2,warning');
+    expect(rows[2]).toContain('2,"warning"');
     expect(rows[2]).toContain('/html[1]/body[1]/a[1]');
   });
 
@@ -138,6 +150,73 @@ describe('generateCSVReport', () => {
 
     expect(row).toContain('unknown');
     expect(row).toContain('"N/A"');
+  });
+
+  it('keeps an unusual tag name inside its own column', () => {
+    // The HTML parser accepts commas and quotes in a tag name, so the element
+    // and XPath columns need the same quoting as the message.
+    document.body.innerHTML = '<x,"=1+1", id="odd"></x>';
+    const odd = document.body.firstElementChild;
+    expect(odd.tagName.toLowerCase()).toBe('x,"=1+1",');
+    global.LOGS = [logEntry('error', 'Image missing alt text', odd)];
+
+    const row = global.generateCSVReport().split('\n')[1];
+
+    expect(parseCsvRow(row)).toEqual([
+      '1',
+      'error',
+      'images',
+      'Image missing alt text',
+      'x,"=1+1",',
+      '/html[1]/body[1]/x,"=1+1",[1]',
+      '2026-01-01T00:00:00.000Z'
+    ]);
+  });
+
+  it.each(['=1+1', '+1', '-1', '@a', ' =1+1', '\t=1+1', '\r=1+1'])(
+    'marks %j as text so a spreadsheet does not calculate it',
+    message => {
+      global.LOGS = [logEntry('error', message, null)];
+
+      expect(global.generateCSVReport()).toContain(`"'${message}"`);
+    }
+  );
+
+  it('leaves ordinary text without the text marker', () => {
+    global.LOGS = [logEntry('error', 'Use a = b, not a-b', null)];
+
+    expect(global.generateCSVReport()).toContain('"Use a = b, not a-b"');
+  });
+});
+
+describe('the tool version in the reports', () => {
+  let savedRuntime;
+
+  beforeEach(() => {
+    savedRuntime = global.chrome.runtime;
+    global.LOGS = [];
+  });
+
+  afterEach(() => {
+    global.chrome.runtime = savedRuntime;
+  });
+
+  it('comes from the manifest in every format that prints it', () => {
+    global.chrome.runtime = { ...savedRuntime, getManifest: () => ({ version: '9.8.7' }) };
+
+    const summary = summaryFixture();
+
+    for (const report of ['generateJSONReport', 'generateHTMLReport', 'generateTextReport']) {
+      expect(global[report](summary)).toContain('Accessibility Highlighter v9.8.7');
+    }
+  });
+
+  it('is left out when the manifest is not available', () => {
+    global.chrome.runtime = undefined;
+
+    expect(global.generateTextReport(summaryFixture())).toContain(
+      'Tool: Accessibility Highlighter\n'
+    );
   });
 });
 

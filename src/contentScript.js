@@ -232,9 +232,9 @@ let customRules = {
 
 /**
  * @typedef {object} LogEntry
- * @property {string} Level - Log level (error/warning)
- * @property {string} Message - Error message
- * @property {string} Element - Element HTML snippet
+ * @property {string} level - Log level (error/warning)
+ * @property {string} message - Error message
+ * @property {Element} element - The element the issue was found on
  */
 
 /**

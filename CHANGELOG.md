@@ -6,6 +6,8 @@ All notable changes to this project will be documented in this file. See [commit
 
 ### Bug Fixes
 
+- quote every text field in the csv report
+- show the real version number in the reports
 - write logs entries in the shape every reader expects ([#132](https://github.com/AFixt/accessibility-highlighter/issues/132)) ([a5d5a40](https://github.com/AFixt/accessibility-highlighter/commit/a5d5a40c37ba384ecc68a0ea3f0e10c0b4a1e648))
 - **ci:** fail the pin check when nothing resolved ([#106](https://github.com/AFixt/accessibility-highlighter/issues/106)) ([9e33cb6](https://github.com/AFixt/accessibility-highlighter/commit/9e33cb64e23fd2a6b0b7b4ae9e4584f76470c50e))
 - **ci:** gate licences over the full tree, not just an empty production one ([8ea15b3](https://github.com/AFixt/accessibility-highlighter/commit/8ea15b3713dfb72b0fc411b74aa1c11762581a71))

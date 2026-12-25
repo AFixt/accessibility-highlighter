@@ -57,6 +57,32 @@ function escapeHtml(str) {
 }
 
 /**
+ * Formats one text value as a CSV field: always quoted, with quotes doubled.
+ *
+ * A value that a spreadsheet would read as a formula gets a leading
+ * apostrophe, so it stays text. Like the HTML report, this applies to every
+ * text field with no exceptions.
+ *
+ * @param {unknown} value - Value to format; null and undefined become ''.
+ * @returns {string} Quoted CSV field.
+ */
+function csvField(value) {
+  const text = String(value ?? '');
+  const safe = /^(?:\s*[=+\-@]|[\t\r\n])/.test(text) ? `'${text}` : text;
+  return `"${safe.replace(/"/g, '""')}"`;
+}
+
+/**
+ * Names the tool and its version, read from the manifest so it cannot go stale.
+ * @returns {string} Tool name, with the version when it is available
+ */
+function toolLabel() {
+  const version =
+    typeof chrome === 'undefined' ? undefined : chrome.runtime?.getManifest?.()?.version;
+  return version ? `Accessibility Highlighter v${version}` : 'Accessibility Highlighter';
+}
+
+/**
  * Creates an export panel for downloading accessibility reports.
  * @returns {void}
  */
@@ -267,7 +293,7 @@ function generateJSONReport(summary) {
       title: document.title || 'Untitled',
       url: window.location.href,
       timestamp: new Date().toISOString(),
-      generator: 'Accessibility Highlighter v1.0.1',
+      generator: toolLabel(),
       scanType: 'automatic'
     },
     summary: {
@@ -309,12 +335,12 @@ function generateCSVReport() {
   LOGS.forEach((log, index) => {
     const row = [
       index + 1,
-      log.level,
-      categorizeIssue(log.message, log.element),
-      `"${log.message.replace(/"/g, '""')}"`,
-      log.element ? log.element.tagName.toLowerCase() : 'unknown',
-      `"${getElementXPath(log.element)}"`,
-      log.timestamp || new Date().toISOString()
+      csvField(log.level),
+      csvField(categorizeIssue(log.message, log.element)),
+      csvField(log.message),
+      csvField(log.element ? log.element.tagName.toLowerCase() : 'unknown'),
+      csvField(getElementXPath(log.element)),
+      csvField(log.timestamp || new Date().toISOString())
     ];
     rows.push(row.join(','));
   });
@@ -332,9 +358,8 @@ function generateCSVReport() {
  * raw here. A blanket rule is checkable; a judgement call at each site is not.
  *
  * So the category name and the element's tagName are escaped too, even though
- * categorizeIssue returns one of four fixed strings and the HTML parser cannot
- * produce a tagName containing a quote or an angle bracket. They cost nothing
- * and they keep the rule uniform.
+ * categorizeIssue returns one of a few fixed strings. The tagName is page
+ * content like the rest: the HTML parser accepts quotes and `<` in it.
  *
  * @param {object} summary - Summary statistics
  * @returns {string} HTML report content
@@ -370,7 +395,7 @@ function generateHTMLReport(summary) {
         <p><strong>Page:</strong> ${escapeHtml(document.title || 'Untitled')}</p>
         <p><strong>URL:</strong> ${escapeHtml(window.location.href)}</p>
         <p><strong>Generated:</strong> ${new Date().toLocaleString()}</p>
-        <p><strong>Tool:</strong> Accessibility Highlighter v1.0.1</p>
+        <p><strong>Tool:</strong> ${escapeHtml(toolLabel())}</p>
     </div>
 
     <div class="summary">
@@ -460,7 +485,7 @@ function generateTextReport(summary) {
   lines.push(`Page: ${document.title || 'Untitled'}`);
   lines.push(`URL: ${window.location.href}`);
   lines.push(`Generated: ${new Date().toLocaleString()}`);
-  lines.push(`Tool: Accessibility Highlighter v1.0.1`);
+  lines.push(`Tool: ${toolLabel()}`);
   lines.push('');
 
   lines.push('SUMMARY');
