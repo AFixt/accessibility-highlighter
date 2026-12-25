@@ -59,8 +59,10 @@ function escapeHtml(str) {
 /**
  * Formats one text value as a CSV field: always quoted, with quotes doubled.
  *
- * A value that a spreadsheet would read as a formula gets a leading
- * apostrophe, so it stays text. Like the HTML report, this applies to every
+ * Text that a spreadsheet would read as a formula gets an apostrophe in front,
+ * so it stays text. That covers the start of the value and the text after any
+ * separator inside it, because some regional settings split the file on a
+ * character other than the comma. Like the HTML report, this applies to every
  * text field with no exceptions.
  *
  * @param {unknown} value - Value to format; null and undefined become ''.
@@ -68,7 +70,7 @@ function escapeHtml(str) {
  */
 function csvField(value) {
   const text = String(value ?? '');
-  const safe = /^(?:\s*[=+\-@]|[\t\r\n])/.test(text) ? `'${text}` : text;
+  const safe = text.replace(/(^|[;,\t\r\n])(?=["\s]*[=+\-@])/g, "$1'");
   return `"${safe.replace(/"/g, '""')}"`;
 }
 
@@ -77,9 +79,13 @@ function csvField(value) {
  * @returns {string} Tool name, with the version when it is available
  */
 function toolLabel() {
-  const version =
-    typeof chrome === 'undefined' ? undefined : chrome.runtime?.getManifest?.()?.version;
-  return version ? `Accessibility Highlighter v${version}` : 'Accessibility Highlighter';
+  try {
+    return `Accessibility Highlighter v${chrome.runtime.getManifest().version}`;
+  } catch {
+    // The call throws in a tab that was open when the extension updated. A
+    // report without a version is better than no report.
+    return 'Accessibility Highlighter';
+  }
 }
 
 /**
